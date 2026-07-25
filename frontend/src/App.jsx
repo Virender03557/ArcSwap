@@ -19,9 +19,9 @@ import ArcSwapArtifact from "./artifacts/contracts/ArcSwap.sol/ArcSwap.json";
 import ArcTokenArtifact from "./artifacts/contracts/ArcToken.sol/ArcToken.json";
 import LPTokenArtifact from "./artifacts/contracts/LPToken.sol/LPToken.json";
 
-import { ARC_SWAP_ADDRESS } from "./contracts/ArcSwap";
-import { ARC_TOKEN_ADDRESS } from "./contracts/ArcToken";
-import { LP_TOKEN_ADDRESS } from "./contracts/LPToken";
+import { ARC_SWAP_ADDRESS } from "./assets/contracts/ArcSwap";
+import { ARC_TOKEN_ADDRESS } from "./assets/contracts/ArcToken";
+import { LP_TOKEN_ADDRESS } from "./assets/contracts/LPToken";
 import Navbar from "./components/Navbar";
 
 function App() {
