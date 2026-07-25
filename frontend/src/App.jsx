@@ -15,9 +15,9 @@ import LiquidityCard from "./components/LiquidityCard";
 import SwapPage from "./pages/SwapPage";
 import LiquidityPage from "./pages/LiquidityPage";
 import PoolsPage from "./pages/PoolsPage";
-import ArcSwapArtifact from "../../artifacts/contracts/ArcSwap.sol/ArcSwap.json";
-import ArcTokenArtifact from "../../artifacts/contracts/ArcToken.sol/ArcToken.json";
-import LPTokenArtifact from "../../artifacts/contracts/LPToken.sol/LPToken.json";
+import ArcSwapArtifact from "./artifacts/contracts/ArcSwap.sol/ArcSwap.json";
+import ArcTokenArtifact from "./artifacts/contracts/ArcToken.sol/ArcToken.json";
+import LPTokenArtifact from "./artifacts/contracts/LPToken.sol/LPToken.json";
 
 import { ARC_SWAP_ADDRESS } from "./contracts/ArcSwap";
 import { ARC_TOKEN_ADDRESS } from "./contracts/ArcToken";
