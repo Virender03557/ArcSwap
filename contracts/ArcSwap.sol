@@ -2,17 +2,27 @@
 pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "./LPToken.sol";
 
 contract ArcSwap {
 
     address public immutable owner;
     IERC20 public immutable token; 
+    LPToken public lpToken;
+
     uint256 public tokenReserve;
 uint256 public ethReserve;
 event LiquidityAdded(
     address indexed provider,
     uint256 tokenAmount,
     uint256 ethAmount
+);
+
+event LiquidityRemoved(
+    address indexed provider,
+    uint256 tokenAmount,
+    uint256 ethAmount,
+    uint256 lpBurned
 );
 
 event TokensSwapped(
@@ -32,10 +42,11 @@ event Withdrawn(
     uint256 amount
 );
 
-    constructor(address _token) {
-        owner = msg.sender;
-        token = IERC20(_token);
-    }
+    constructor(address _token, address _lpToken) {
+    owner = msg.sender;
+    token = IERC20(_token);
+    lpToken = LPToken(_lpToken);
+}
 
     function getOwner() public view returns (address) {
         return owner;
@@ -62,7 +73,6 @@ event Withdrawn(
 
     }
 function addLiquidity(uint256 tokenAmount) public payable {
-    require(msg.sender == owner, "Only owner can add liquidity");
     require(tokenAmount > 0, "Token amount must be greater than 0");
     require(msg.value > 0, "ETH amount must be greater than 0");
 
@@ -75,6 +85,20 @@ function addLiquidity(uint256 tokenAmount) public payable {
     require(success, "Token transfer failed");
     tokenReserve += tokenAmount;
 ethReserve += msg.value;
+
+// Mint LP tokens equal to the ETH deposited (temporary logic)
+uint256 lpToMint;
+
+if (lpToken.totalSupply() == 0) {
+    lpToMint = msg.value;
+} else {
+    lpToMint =
+        (msg.value * lpToken.totalSupply()) /
+        (ethReserve - msg.value);
+}
+
+lpToken.mint(msg.sender, lpToMint);
+
 emit LiquidityAdded(
     msg.sender,
     tokenAmount,
@@ -96,7 +120,26 @@ uint256 denominator = (reserveIn * 1000) + amountInWithFee;
 
 return numerator / denominator;
 }
-function swapEthForTokens() public payable {
+function quoteEthToToken(
+    uint256 ethAmount
+) public view returns (uint256) {
+    return getAmountOut(
+        ethAmount,
+        ethReserve,
+        tokenReserve
+    );
+}
+
+function quoteTokenToEth(
+    uint256 tokenAmount
+) public view returns (uint256) {
+    return getAmountOut(
+        tokenAmount,
+        tokenReserve,
+        ethReserve
+    );
+}
+function swapEthForTokens(uint256 minTokensOut) public payable {
     require(msg.value > 0, "Send ETH to swap");
 
     uint256 tokensToSend = getAmountOut(
@@ -109,6 +152,10 @@ function swapEthForTokens() public payable {
         token.balanceOf(address(this)) >= tokensToSend,
         "Not enough tokens in pool"
     );
+    require(
+    tokensToSend >= minTokensOut,
+    "Slippage exceeded"
+);
 
     bool success = token.transfer(msg.sender, tokensToSend);
     require(success, "Token transfer failed");
@@ -121,7 +168,10 @@ function swapEthForTokens() public payable {
     tokensToSend
 );
 }
-function swapTokensForEth(uint256 tokenAmount) public {
+function swapTokensForEth(
+    uint256 tokenAmount,
+    uint256 minEthOut
+) public {
     require(tokenAmount > 0, "Token amount must be greater than 0");
 
     uint256 ethToSend = getAmountOut(
@@ -131,6 +181,10 @@ function swapTokensForEth(uint256 tokenAmount) public {
 );
 
     require(address(this).balance >= ethToSend, "Not enough ETH in pool");
+    require(
+    ethToSend >= minEthOut,
+    "Slippage exceeded"
+);
 
     bool success = token.transferFrom(
         msg.sender,
@@ -148,6 +202,30 @@ function swapTokensForEth(uint256 tokenAmount) public {
     msg.sender,
     tokenAmount,
     ethToSend
+);
+}
+function removeLiquidity(uint256 lpAmount) public {
+    require(lpAmount > 0, "Invalid LP amount");
+
+    uint256 totalSupply = lpToken.totalSupply();
+
+    uint256 ethAmount = (lpAmount * ethReserve) / totalSupply;
+    uint256 tokenAmount = (lpAmount * tokenReserve) / totalSupply;
+
+    lpToken.burn(msg.sender, lpAmount);
+
+    ethReserve -= ethAmount;
+    tokenReserve -= tokenAmount;
+
+    bool success = token.transfer(msg.sender, tokenAmount);
+    require(success, "Token transfer failed");
+
+    payable(msg.sender).transfer(ethAmount);
+    emit LiquidityRemoved(
+    msg.sender,
+    tokenAmount,
+    ethAmount,
+    lpAmount
 );
 }
 }
